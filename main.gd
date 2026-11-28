@@ -16,6 +16,7 @@ const FaceSeconds := 1.0
 const FaceShake := 3.0
 const IntroSeconds := 3.5
 const IntroBehind := 0.8
+const Door := preload("res://door.gd")
 
 @onready var player: CharacterBody3D = $Player
 @onready var breath_bar: ProgressBar = $HUD/BreathBar
@@ -31,11 +32,13 @@ var caught_sound := AudioStreamPlayer.new()
 var segments: Array[Node3D] = []
 var next_index := FirstSegment
 var grey := ShaderMaterial.new()
+var next_door := 6
 
 func _ready() -> void:
 	#made a bit darker
 	grey.shader = preload("res://concrete.gdshader")
 	grey.set_shader_parameter("concrete", _make_concrete())
+	Engine.time_scale = 1.0
 	_add_screen_filter()
 	_add_mist()
 	_make_ground_floor()
@@ -44,6 +47,9 @@ func _ready() -> void:
 	
 	if not seen_intro:
 		_play_intro()
+	
+	#remove stam bar for now while breaths are audio and puffy
+	breath_bar.hide()
 
 func _process(_delta: float) -> void:
 	_update_stairs()
@@ -114,6 +120,14 @@ func _spawn_segment(i: int) -> void:
 	_add_box(segment, up + direction.abs() * LengthOfFlight + next_direction.abs() * 0.2,
 		start + direction * (LengthOfFlight / 2.0) + next_direction * (Width / 2.0 + 0.1) + Vector3.UP * wall_y,
 		Basis.IDENTITY, false, true)
+	
+	#chuck the doors in
+	if i >= next_door:
+		next_door = i + randi_range(6, 8)
+		var door := Door.new()
+		segment.add_child(door)
+		door.position = start
+		door.build(self, direction, next_direction)
 
 
 func _add_box(parent: Node3D,
@@ -164,6 +178,7 @@ func spot_on_stairs(progress: float) -> Vector3:
 
 func _on_caught() -> void:
 	is_caught = true
+	Engine.time_scale = 1.0
 	best_floor = maxi(best_floor, floor_reached)
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
