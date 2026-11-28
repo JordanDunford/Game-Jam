@@ -1,0 +1,125 @@
+extends Node3D
+
+const StairSteps := 10
+const Depth := 0.4
+const Height := 0.2
+const Width := 2.0
+const LengthOfFlight := StairSteps * Depth
+const HeightOfFlight := StairSteps * Height
+const Sides := LengthOfFlight + Width
+const FirstSegment := -11
+#wanting it as a loop in a square
+const Directions := [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]
+const Corners := [Vector3(0, 0, 0), Vector3(Sides, 0, 0), Vector3(Sides, 0, Sides), Vector3(0, 0, Sides)]
+
+@onready var player: CharacterBody3D = $Player
+@onready var breath_bar: ProgressBar = $HUD/BreathBar
+var segments: Array[Node3D] = []
+var next_index := FirstSegment
+var grey := StandardMaterial3D.new()
+
+func _ready() -> void:
+	grey.albedo_color = Color(0.5, 0.5, 0.5)
+	_make_ground_floor()
+	_update_stairs()
+
+func _process(_delta: float) -> void:
+	_update_stairs()
+	breath_bar.value = player.breath
+
+func _update_stairs() -> void:
+	var height := player.global_position.y
+	
+	#will dial it in but for now keeping a few floors built above, bin the ones way below
+	while next_index * HeightOfFlight < height + 24.0:
+		_spawn_segment(next_index)
+		next_index += 1
+		
+	while segments.size() > 0 and segments[0].position.y < height - 24.0:
+		segments.pop_front().queue_free()
+
+#make landings
+func _spawn_segment(i: int) -> void:
+	var direction: Vector3 = Directions[posmod(i, 4)]
+	var next_direction: Vector3 = Directions[posmod(i + 1, 4)]
+	var segment := Node3D.new()
+	
+	segment.position = Corners[posmod(i, 4)] + Vector3.UP * (i * HeightOfFlight)
+	add_child(segment)
+	segments.append(segment)
+
+	_add_box(segment, Vector3(Width, 0.2, Width), Vector3(0, -0.1, 0))
+
+	#make stairs
+	var start := direction * (Width / 2.0)
+	
+	for s in StairSteps:
+		var step := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		
+		mesh.size = Vector3(Depth, Height, Depth) + next_direction.abs() * (Width - Depth)
+		mesh.material = grey
+		step.mesh = mesh
+		step.position = start + direction * ((s + 0.5) * Depth) + Vector3.UP * ((s + 0.5) * Height)
+		segment.add_child(step)
+
+	#smooth walking so dont hop on stairs
+	var slope := direction * LengthOfFlight + Vector3.UP * HeightOfFlight
+	var x_axis := slope.normalized()
+	var z_axis := direction.cross(Vector3.UP)
+	var y_axis := z_axis.cross(x_axis)
+	
+	_add_box(segment, Vector3(slope.length(), 0.2, Width),
+	 start + slope / 2.0 - y_axis * 0.1,
+	 Basis(x_axis, y_axis, z_axis),
+	 false)
+
+	var wall_height := HeightOfFlight + 6.0
+	var wall_y := wall_height / 2.0 - 0.5
+	var up := Vector3.UP * wall_height
+	
+	#make outside wall
+	_add_box(segment, up + direction.abs() * (LengthOfFlight + Width) + next_direction.abs() * 0.2,
+		direction * (LengthOfFlight / 2.0) - next_direction * (Width / 2.0 + 0.1) + Vector3.UP * wall_y)
+		
+	#make wall behind the landing
+	_add_box(segment, up + next_direction.abs() * (Width + 0.4) + direction.abs() * 0.2,
+		-direction * (Width / 2.0 + 0.1) + Vector3.UP * wall_y)
+		
+	#make wall for stair shaft so peeps can look down but not fall down MAYBE REVERT IF FEEL LIKE IT
+	_add_box(segment, up + direction.abs() * LengthOfFlight + next_direction.abs() * 0.2,
+		start + direction * (LengthOfFlight / 2.0) + next_direction * (Width / 2.0 + 0.1) + Vector3.UP * wall_y,
+		Basis.IDENTITY, false)
+
+
+func _add_box(parent: Node3D, size: Vector3, pos: Vector3, box_basis := Basis.IDENTITY, show := true) -> void:
+	var body := StaticBody3D.new()
+	body.transform = Transform3D(box_basis, pos)
+	
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	
+	if show:
+		var meshInstance := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		mesh.material = grey
+		meshInstance.mesh = mesh
+		body.add_child(meshInstance)
+		
+	parent.add_child(body)
+
+func _make_ground_floor() -> void:
+	var size := Sides + Width
+	var middle := Vector3(Sides / 2.0, FirstSegment * HeightOfFlight, Sides / 2.0)
+	var wall_height := HeightOfFlight * 3.0
+	
+	_add_box(self, Vector3(size + 0.8, 0.2, size + 0.8), middle + Vector3(0, -0.11, 0))
+
+	for d: Vector3 in Directions:
+		_add_box(self, Vector3.UP * wall_height + d.abs() * 0.2 + d.cross(Vector3.UP).abs() * (size + 0.8),
+			middle + d * (size / 2.0 + 0.3) + Vector3.UP * (wall_height / 2.0))

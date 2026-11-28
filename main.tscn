@@ -1,6 +1,23 @@
 [gd_scene format=3 uid="uid://chopc1qhskvku"]
 
+[ext_resource type="Script" uid="uid://b6ja6g8xdt2ar" path="res://main.gd" id="1_0xm2m"]
+[ext_resource type="PackedScene" uid="uid://bnid8d1ytbwi4" path="res://player.tscn" id="2_h2yge"]
+
+[sub_resource type="Environment" id="Environment_mi230"]
+background_mode = 1
+background_color = Color(0.105882354, 0.11764706, 0.14117648, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5411765, 0.5803922, 0.6509804, 1)
+ambient_light_energy = 0.4
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.105882354, 0.11764706, 0.14117648, 1)
+fog_density = 1.0
+fog_depth_begin = 2.0
+fog_depth_end = 16.0
+
 [node name="Main" type="Node3D" unique_id=1370028449]
+script = ExtResource("1_0xm2m")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1812144909]
 
@@ -10,3 +27,9 @@ offset_top = 10.0
 offset_right = 130.0
 offset_bottom = 20.0
 show_percentage = false
+
+[node name="Player" parent="." unique_id=1289774899 instance=ExtResource("2_h2yge")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.1, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=716334655]
+environment = SubResource("Environment_mi230")
