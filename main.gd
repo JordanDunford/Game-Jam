@@ -14,6 +14,13 @@ const Corners := [Vector3(0, 0, 0), Vector3(Sides, 0, 0), Vector3(Sides, 0, Side
 
 @onready var player: CharacterBody3D = $Player
 @onready var breath_bar: ProgressBar = $HUD/BreathBar
+@onready var floor_label: Label = $HUD/FloorLabel
+@onready var caught_screen: ColorRect = $HUD/CaughtScreen
+@onready var caught_label: Label = $HUD/CaughtScreen/CaughtLabel
+
+static var best_floor := 0
+var floor_reached := 0
+var is_caught := false
 var segments: Array[Node3D] = []
 var next_index := FirstSegment
 var grey := StandardMaterial3D.new()
@@ -27,6 +34,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_update_stairs()
 	breath_bar.value = player.breath
+	floor_reached = maxi(floor_reached, floori(player.global_position.y / HeightOfFlight))
+	floor_label.text = "Floor %d" % floor_reached
 
 func _update_stairs() -> void:
 	var height := player.global_position.y
@@ -134,4 +143,14 @@ func spot_on_stairs(progress: float) -> Vector3:
 	return Corners[posmod(i, 4)] + direction * along + Vector3.UP * ((i + climb) * HeightOfFlight)
 
 func _on_caught() -> void:
-	print("caught")
+	is_caught = true
+	best_floor = maxi(best_floor, floor_reached)
+	player.set_physics_process(false)
+	player.set_process_unhandled_input(false)
+	caught_label.text = "It got you\n\nFloor %d\nBest %d\n\nPress R to go again" % [floor_reached, best_floor]
+	caught_screen.show()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_caught and event is InputEventKey and event.pressed and event.physical_keycode == KEY_R:
+		get_tree().reload_current_scene()

@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 			winded = false
 
 	if winded:
-		speed = winded
+		speed = WindedSpeed
 	elif sprinting:
 		speed = SprintSpeed
 	if input.y > 0.0:
