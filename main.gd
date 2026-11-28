@@ -14,6 +14,8 @@ const Corners := [Vector3(0, 0, 0), Vector3(Sides, 0, 0), Vector3(Sides, 0, Side
 const FaceImage := preload("res://creature_face.png")
 const FaceSeconds := 1.0
 const FaceShake := 3.0
+const IntroSeconds := 3.5
+const IntroBehind := 0.8
 
 @onready var player: CharacterBody3D = $Player
 @onready var breath_bar: ProgressBar = $HUD/BreathBar
@@ -22,6 +24,7 @@ const FaceShake := 3.0
 @onready var caught_label: Label = $HUD/CaughtScreen/CaughtLabel
 
 static var best_floor := 0
+static var seen_intro := false
 var floor_reached := 0
 var is_caught := false
 var caught_sound := AudioStreamPlayer.new()
@@ -38,6 +41,9 @@ func _ready() -> void:
 	_make_ground_floor()
 	_update_stairs()
 	$Creature.caught.connect(_on_caught)
+	
+	if not seen_intro:
+		_play_intro()
 
 func _process(_delta: float) -> void:
 	_update_stairs()
@@ -283,3 +289,31 @@ func _flash_face() -> void:
 		await get_tree().process_frame
 		left -= get_process_delta_time()
 	dark.queue_free()
+
+#do it on first run only
+func _play_intro() -> void:
+	seen_intro = true
+	var creature := $Creature
+	var facing_stairs: Vector2 = player.look_target
+
+	player.set_physics_process(false)
+	creature.progress = -IntroBehind
+	creature.global_position = spot_on_stairs(creature.progress)
+	creature.stand()
+
+	var to_it: Vector3 = creature.global_position + Vector3.UP * 1.8 - player.head.global_position
+	var at_creature := Vector2(atan2(-to_it.x, -to_it.z), atan2(to_it.y, Vector2(to_it.x, to_it.z).length()))
+	#go the short way round
+	at_creature.x = facing_stairs.x + wrapf(at_creature.x - facing_stairs.x, -PI, PI)
+
+	var pan := create_tween()
+	pan.tween_interval(0.6)
+	pan.tween_property(player, "look_target", at_creature, 1.6).set_trans(Tween.TRANS_SINE)
+	pan.tween_interval(IntroSeconds - 2.2)
+	await pan.finished
+
+	creature.drop()
+	var back := create_tween()
+	back.tween_property(player, "look_target", facing_stairs, 0.5).set_trans(Tween.TRANS_SINE)
+	await back.finished
+	player.set_physics_process(true)
