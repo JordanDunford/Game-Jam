@@ -4,19 +4,27 @@ const WalkSpeed := 3.0
 const SprintSpeed := 6.0
 const WindedSpeed := 1.8
 const DrainSpeedPerSecond := 22.0
-const MouseSensitivity := 0.0025
+const MouseSensitivity := 0.00125
 const RecoverySpeedPerSecond := 14.0
 const RushSpeedBoost := 1.3
 const RushSeconds := 2.5
 const RushCooldown := 10.0
 const RushBreath := 25.0
 const SeeDistance := 14.0
+const PantingSound := preload("res://sounds/panting.wav")
+const GaspSound := preload("res://sounds/gasp.wav")
+const FootstepSound := preload("res://sounds/footstep.wav")
+const StepLength := 1.35
 
 var breath := 100.0
 var winded := false
 var rush_left := 0.0
 var rush_cooldown := 0.0
 var seeing_creature := false
+var panting := AudioStreamPlayer.new()
+var gasp := AudioStreamPlayer.new()
+var footstep := AudioStreamPlayer.new()
+var step_progress := 0.0
 #have to start with onready so it loads on entering scene
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -30,14 +38,23 @@ func _ready() -> void:
 	#I kept getting stuck on the inside wall without this bit of code
 	wall_min_slide_angle = 0.0
 	collision_mask = 3
+	panting.stream = PantingSound
+	panting.volume_db = -40.0
+	add_child(panting)
+	panting.play()
+	gasp.stream = GaspSound
+	add_child(gasp)
+	footstep.stream = FootstepSound
+	footstep.volume_db = -8.0
+	add_child(footstep)
 
 func _unhandled_input(event: InputEvent) -> void:
 	#locking mouse to game as in browser
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * MouseSensitivity)
-		head.rotation.x = clamp(head.rotation.x - event.relative.y * MouseSensitivity, -1.4, 1.4)
+		rotate_y(-event.screen_relative.x * MouseSensitivity)
+		head.rotation.x = clamp(head.rotation.x - event.screen_relative.y * MouseSensitivity, -1.4, 1.4)
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -57,6 +74,7 @@ func _physics_process(delta: float) -> void:
 		rush_left = RushSeconds
 		rush_cooldown = RushCooldown
 		breath = min(breath + RushBreath, 100.0)
+		gasp.play()
 		winded = false
 
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
@@ -90,6 +108,14 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	
+	panting.volume_db = lerpf(-4.0, -40.0, breath / 100.0)
+	if is_on_floor():
+		step_progress += Vector2(velocity.x, velocity.z).length() * delta
+		if step_progress >= StepLength:
+			step_progress = 0.0
+			footstep.pitch_scale = randf_range(0.85, 1.1)
+			footstep.play()
 	
 func can_see_creature() -> bool:
 	var eye := camera.global_position

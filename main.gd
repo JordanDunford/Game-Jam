@@ -21,6 +21,7 @@ const Corners := [Vector3(0, 0, 0), Vector3(Sides, 0, 0), Vector3(Sides, 0, Side
 static var best_floor := 0
 var floor_reached := 0
 var is_caught := false
+var caught_sound := AudioStreamPlayer.new()
 var segments: Array[Node3D] = []
 var next_index := FirstSegment
 var grey := StandardMaterial3D.new()
@@ -156,6 +157,11 @@ func _on_caught() -> void:
 	player.set_process_unhandled_input(false)
 	caught_label.text = "It got you\n\nFloor %d\nBest %d\n\nPress R to go again" % [floor_reached, best_floor]
 	caught_screen.show()
+	player.panting.stop()
+	$Creature.voice.stop()
+	caught_sound.stream = preload("res://sounds/creature_shriek.wav")
+	add_child(caught_sound)
+	caught_sound.play()
 
 
 func _unhandled_input(event: InputEvent) -> void:

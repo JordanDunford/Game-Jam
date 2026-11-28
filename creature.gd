@@ -13,6 +13,9 @@ const SeenSurgeSeconds := 1.5
 const ScuttlesPerSecond := 6.0
 const EyesCalm := preload("res://creature_eyes.png")
 const EyesSeen := preload("res://creature_eyes_seen.png")
+const CreatureSound := preload("res://sounds/creature.wav")
+const ShriekSound := preload("res://sounds/creature_shriek.wav")
+const ShriekGapSeconds := 6.0
 
 #how far up the staircase it is. 0 is the spawn landing
 var progress := -StartBehind
@@ -21,6 +24,9 @@ var hunting := true
 var surge_left := 0.0
 var scuttle := 0.0
 var eyes_look := StandardMaterial3D.new()
+var voice := AudioStreamPlayer3D.new()
+var shriek := AudioStreamPlayer3D.new()
+var shriek_wait := 0.0
 @onready var main: Node3D = get_parent()
 @onready var player: CharacterBody3D = main.get_node("Player")
 @onready var body: Sprite3D = $Body
@@ -35,6 +41,16 @@ func _ready() -> void:
 	eyes_look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	eyes_look.disable_fog = true
 	eyes.material_override = eyes_look
+	voice.stream = CreatureSound
+	voice.unit_size = 4.0
+	voice.max_distance = 40.0
+	voice.position.y = 1.0
+	add_child(voice)
+	voice.play()
+	shriek.stream = ShriekSound
+	shriek.unit_size = 10.0
+	shriek.position.y = 1.0
+	add_child(shriek)
 
 func _process(delta: float) -> void:
 	var seen := surge_left > 0.0
@@ -57,7 +73,11 @@ func _physics_process(delta: float) -> void:
 
 	speed = min(speed + SpeedUpPerSecond * delta, TopSpeed)
 	
+	shriek_wait = max(shriek_wait - delta, 0.0)
 	if player.seeing_creature:
+		if surge_left <= 0.0 and shriek_wait <= 0.0:
+			shriek.play()
+			shriek_wait = ShriekGapSeconds
 		surge_left = SeenSurgeSeconds
 	
 	surge_left = max(surge_left - delta, 0.0)
