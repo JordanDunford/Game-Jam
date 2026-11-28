@@ -6,11 +6,21 @@ const WindedSpeed := 1.8
 const DrainSpeedPerSecond := 22.0
 const MouseSensitivity := 0.0025
 const RecoverySpeedPerSecond := 14.0
+const RushSpeedBoost := 1.3
+const RushSeconds := 2.5
+const RushCooldown := 10.0
+const RushBreath := 25.0
+const SeeDistance := 14.0
 
 var breath := 100.0
 var winded := false
+var rush_left := 0.0
+var rush_cooldown := 0.0
+var seeing_creature := false
 #have to start with onready so it loads on entering scene
 @onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var creature: Node3D = get_parent().get_node("Creature")
 
 func _ready() -> void:
 	#can try 0.5 BUT CHANGE IF TOO FLOATY
@@ -19,6 +29,7 @@ func _ready() -> void:
 	floor_constant_speed = true
 	#I kept getting stuck on the inside wall without this bit of code
 	wall_min_slide_angle = 0.0
+	collision_mask = 3
 
 func _unhandled_input(event: InputEvent) -> void:
 	#locking mouse to game as in browser
@@ -38,6 +49,15 @@ func _physics_process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_A): input.x -= 1.0
 	if Input.is_physical_key_pressed(KEY_S): input.y += 1.0
 	if Input.is_physical_key_pressed(KEY_D): input.x += 1.0
+
+	rush_left = max(rush_left - delta, 0.0)
+	rush_cooldown = max(rush_cooldown - delta, 0.0)
+	seeing_creature = can_see_creature()
+	if rush_cooldown <= 0.0 and seeing_creature:
+		rush_left = RushSeconds
+		rush_cooldown = RushCooldown
+		breath = min(breath + RushBreath, 100.0)
+		winded = false
 
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	#I might add running backwards as well so can look at monster but not now
@@ -61,9 +81,27 @@ func _physics_process(delta: float) -> void:
 	if input.y > 0.0:
 		#throttle moving back
 		speed *= 0.5
+	if rush_left > 0.0:
+		speed *= RushSpeedBoost
+	camera.fov = lerpf(camera.fov, 88.0 if rush_left > 0.0 else 75.0, delta * 8.0)
 
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	
+func can_see_creature() -> bool:
+	var eye := camera.global_position
+	var target := creature.global_position + Vector3.UP * 0.9
+	var toTarget := target - eye
+	
+	if toTarget.length() > SeeDistance:
+		return false
+		
+	if (-camera.global_basis.z).dot(toTarget.normalized()) < 0.75:
+		return false
+		
+	var query := PhysicsRayQueryParameters3D.create(eye, target, 1)
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()

@@ -99,15 +99,21 @@ func _spawn_segment(i: int) -> void:
 	#make wall for stair shaft so peeps can look down but not fall down MAYBE REVERT IF FEEL LIKE IT
 	_add_box(segment, up + direction.abs() * LengthOfFlight + next_direction.abs() * 0.2,
 		start + direction * (LengthOfFlight / 2.0) + next_direction * (Width / 2.0 + 0.1) + Vector3.UP * wall_y,
-		Basis.IDENTITY, false)
+		Basis.IDENTITY, false, true)
 
 
-func _add_box(parent: Node3D, size: Vector3, pos: Vector3, box_basis := Basis.IDENTITY, show := true) -> void:
+func _add_box(parent: Node3D,
+ size: Vector3, pos: Vector3,
+ box_basis := Basis.IDENTITY,
+ show := true, see_through := false) -> void:
 	var body := StaticBody3D.new()
-	body.transform = Transform3D(box_basis, pos)
-	
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
+	
+	if see_through:
+		body.collision_layer = 2
+	
+	body.transform = Transform3D(box_basis, pos)
 	
 	shape.size = size
 	collision.shape = shape
