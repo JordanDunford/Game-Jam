@@ -10,17 +10,43 @@ const MaxBehind := 3.0
 const CatchDistance := 1.2
 const SeenSpeedBoost := 1.5
 const SeenSurgeSeconds := 1.5
+const ScuttlesPerSecond := 6.0
+const EyesCalm := preload("res://creature_eyes.png")
+const EyesSeen := preload("res://creature_eyes_seen.png")
 
 #how far up the staircase it is. 0 is the spawn landing
 var progress := -StartBehind
 var speed := StartSpeed
 var hunting := true
 var surge_left := 0.0
+var scuttle := 0.0
+var eyes_look := StandardMaterial3D.new()
 @onready var main: Node3D = get_parent()
 @onready var player: CharacterBody3D = main.get_node("Player")
+@onready var body: Sprite3D = $Body
+@onready var eyes: Sprite3D = $Eyes
 
 func _ready() -> void:
 	global_position = main.spot_on_stairs(progress)
+	eyes_look.albedo_texture = EyesCalm
+	eyes_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eyes_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	eyes_look.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	eyes_look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	eyes_look.disable_fog = true
+	eyes.material_override = eyes_look
+
+func _process(delta: float) -> void:
+	var seen := surge_left > 0.0
+	scuttle += delta * ScuttlesPerSecond * (2.0 if seen else 1.0)
+	
+	var flipped := int(scuttle) % 2 == 1
+	body.flip_h = flipped
+	eyes.flip_h = flipped
+	eyes_look.albedo_texture = EyesSeen if seen else EyesCalm
+
+	var camera := get_viewport().get_camera_3d()
+	eyes.global_position = global_position + (camera.global_position - global_position).normalized() * 0.05
 
 func _physics_process(delta: float) -> void:
 		#keep close enough

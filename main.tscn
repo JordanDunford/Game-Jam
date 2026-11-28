@@ -3,26 +3,21 @@
 [ext_resource type="Script" uid="uid://b6ja6g8xdt2ar" path="res://main.gd" id="1_0xm2m"]
 [ext_resource type="PackedScene" uid="uid://bnid8d1ytbwi4" path="res://player.tscn" id="2_h2yge"]
 [ext_resource type="Script" uid="uid://xrdsgxv53m08" path="res://creature.gd" id="3_h2yge"]
+[ext_resource type="Texture2D" uid="uid://ddiymj7p2o655" path="res://creature.png" id="4_lquwl"]
+[ext_resource type="Texture2D" uid="uid://bd2luqnsoa1in" path="res://creature_eyes.png" id="5_7mycd"]
 
 [sub_resource type="Environment" id="Environment_mi230"]
 background_mode = 1
 background_color = Color(0.105882354, 0.11764706, 0.14117648, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.5411765, 0.5803922, 0.6509804, 1)
-ambient_light_energy = 0.4
+ambient_light_energy = 0.12
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.105882354, 0.11764706, 0.14117648, 1)
 fog_density = 1.0
 fog_depth_begin = 2.0
 fog_depth_end = 16.0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7bweo"]
-albedo_color = Color(0.6901961, 0.1254902, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_mi230"]
-material = SubResource("StandardMaterial3D_7bweo")
-size = Vector3(0.8, 1.8, 0.8)
 
 [node name="Main" type="Node3D" unique_id=1370028449]
 script = ExtResource("1_0xm2m")
@@ -70,6 +65,16 @@ environment = SubResource("Environment_mi230")
 [node name="Creature" type="Node3D" parent="." unique_id=1165570728]
 script = ExtResource("3_h2yge")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Creature" unique_id=1777569748]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-mesh = SubResource("BoxMesh_mi230")
+[node name="Body" type="Sprite3D" parent="Creature" unique_id=1103391353]
+offset = Vector2(0, 62)
+pixel_size = 0.016
+billboard = 2
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("4_lquwl")
+
+[node name="Eyes" type="Sprite3D" parent="Creature" unique_id=390302802]
+offset = Vector2(0, 62)
+pixel_size = 0.016
+texture_filter = 0
+texture = ExtResource("5_7mycd")

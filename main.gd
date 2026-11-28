@@ -26,7 +26,8 @@ var next_index := FirstSegment
 var grey := StandardMaterial3D.new()
 
 func _ready() -> void:
-	grey.albedo_color = Color(0.5, 0.5, 0.5)
+	#made a bit darker
+	grey.albedo_color = Color(0.38, 0.38, 0.4)
 	_make_ground_floor()
 	_update_stairs()
 	$Creature.caught.connect(_on_caught)
