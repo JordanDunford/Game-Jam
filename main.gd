@@ -31,6 +31,7 @@ func _ready() -> void:
 	grey.shader = preload("res://concrete.gdshader")
 	grey.set_shader_parameter("concrete", _make_concrete())
 	_add_screen_filter()
+	_add_mist()
 	_make_ground_floor()
 	_update_stairs()
 	$Creature.caught.connect(_on_caught)
@@ -199,3 +200,50 @@ func _add_screen_filter() -> void:
 	rect.material = look
 	layer.add_child(rect)
 	add_child(layer)
+
+#slow drifting wisps round the player so the fog looks like it is moving
+func _add_mist() -> void:
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var wisp := GradientTexture2D.new()
+	wisp.gradient = fade
+	wisp.fill = GradientTexture2D.FILL_RADIAL
+	wisp.fill_from = Vector2(0.5, 0.5)
+	wisp.fill_to = Vector2(1.0, 0.5)
+	wisp.width = 32
+	wisp.height = 32
+
+	var look := StandardMaterial3D.new()
+	look.albedo_texture = wisp
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	look.vertex_color_use_as_albedo = true
+	look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+
+	var quad := QuadMesh.new()
+	quad.size = Vector2(4.0, 4.0)
+	quad.material = look
+
+	var come_and_go := Gradient.new()
+	come_and_go.set_color(0, Color(1, 1, 1, 0))
+	come_and_go.set_color(1, Color(1, 1, 1, 0))
+	come_and_go.add_point(0.5, Color(1, 1, 1, 1))
+
+	#Try this for little specks
+	var mist := CPUParticles3D.new()
+	mist.mesh = quad
+	mist.amount = 30
+	mist.lifetime = 7.0
+	mist.preprocess = 7.0
+	mist.local_coords = false
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.emission_box_extents = Vector3(6.0, 3.0, 6.0)
+	mist.spread = 180.0
+	mist.gravity = Vector3.ZERO
+	mist.initial_velocity_min = 0.15
+	mist.initial_velocity_max = 0.45
+	mist.color = Color(0.8, 0.82, 0.86, 0.16)
+	mist.color_ramp = come_and_go
+	player.add_child(mist)
