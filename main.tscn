@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://chopc1qhskvku"]
+
+[node name="Main" type="Node3D" unique_id=1370028449]
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1812144909]
+
+[node name="BreathBar" type="ProgressBar" parent="HUD" unique_id=1992083947]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 130.0
+offset_bottom = 20.0
+show_percentage = false
