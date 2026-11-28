@@ -22,6 +22,7 @@ func _ready() -> void:
 	grey.albedo_color = Color(0.5, 0.5, 0.5)
 	_make_ground_floor()
 	_update_stairs()
+	$Creature.caught.connect(_on_caught)
 
 func _process(_delta: float) -> void:
 	_update_stairs()
@@ -123,3 +124,14 @@ func _make_ground_floor() -> void:
 	for d: Vector3 in Directions:
 		_add_box(self, Vector3.UP * wall_height + d.abs() * 0.2 + d.cross(Vector3.UP).abs() * (size + 0.8),
 			middle + d * (size / 2.0 + 0.3) + Vector3.UP * (wall_height / 2.0))
+
+#where a point is on the actual staircase. 0 is the spawn landing, 1 is the next landing
+func spot_on_stairs(progress: float) -> Vector3:
+	var i := floori(progress)
+	var along := (progress - i) * Sides
+	var direction: Vector3 = Directions[posmod(i, 4)]
+	var climb := clampf((along - Width / 2.0) / LengthOfFlight, 0.0, 1.0)
+	return Corners[posmod(i, 4)] + direction * along + Vector3.UP * ((i + climb) * HeightOfFlight)
+
+func _on_caught() -> void:
+	print("caught")

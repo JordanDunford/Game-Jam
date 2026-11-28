@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b6ja6g8xdt2ar" path="res://main.gd" id="1_0xm2m"]
 [ext_resource type="PackedScene" uid="uid://bnid8d1ytbwi4" path="res://player.tscn" id="2_h2yge"]
+[ext_resource type="Script" uid="uid://xrdsgxv53m08" path="res://creature.gd" id="3_h2yge"]
 
 [sub_resource type="Environment" id="Environment_mi230"]
 background_mode = 1
@@ -15,6 +16,13 @@ fog_light_color = Color(0.105882354, 0.11764706, 0.14117648, 1)
 fog_density = 1.0
 fog_depth_begin = 2.0
 fog_depth_end = 16.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7bweo"]
+albedo_color = Color(0.6901961, 0.1254902, 0.1254902, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mi230"]
+material = SubResource("StandardMaterial3D_7bweo")
+size = Vector3(0.8, 1.8, 0.8)
 
 [node name="Main" type="Node3D" unique_id=1370028449]
 script = ExtResource("1_0xm2m")
@@ -33,3 +41,10 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=716334655]
 environment = SubResource("Environment_mi230")
+
+[node name="Creature" type="Node3D" parent="." unique_id=1165570728]
+script = ExtResource("3_h2yge")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Creature" unique_id=1777569748]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("BoxMesh_mi230")
