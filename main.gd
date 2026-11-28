@@ -33,20 +33,31 @@ var segments: Array[Node3D] = []
 var next_index := FirstSegment
 var grey := ShaderMaterial.new()
 var next_door := 6
+var title: Control
+var sway: Tween
+var facing_stairs := Vector2.ZERO
+var ambience := AudioStreamPlayer.new()
 
 func _ready() -> void:
 	#made a bit darker
 	grey.shader = preload("res://concrete.gdshader")
 	grey.set_shader_parameter("concrete", _make_concrete())
 	Engine.time_scale = 1.0
+
+	ambience.stream = preload("res://sounds/ambience.wav")
+	ambience.volume_db = -10.0
+
+	add_child(ambience)
+	ambience.play()
 	_add_screen_filter()
 	_add_mist()
 	_make_ground_floor()
 	_update_stairs()
+
 	$Creature.caught.connect(_on_caught)
 	
 	if not seen_intro:
-		_play_intro()
+		_show_title()
 	
 	#remove stam bar for now while breaths are audio and puffy
 	breath_bar.hide()
@@ -197,6 +208,9 @@ func _on_caught() -> void:
 	caught_screen.show()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if title and event is InputEventMouseButton and event.pressed:
+		_start_game()
+		return
 	if caught_screen.visible and event is InputEventKey and event.pressed and event.physical_keycode == KEY_R:
 		get_tree().reload_current_scene()
 
@@ -332,3 +346,85 @@ func _play_intro() -> void:
 	back.tween_property(player, "look_target", facing_stairs, 0.5).set_trans(Tween.TRANS_SINE)
 	await back.finished
 	player.set_physics_process(true)
+
+func _show_title() -> void:
+	#yeah can't be moving while on title screen, did that already
+	player.set_physics_process(false)
+	player.set_process_unhandled_input(false)
+	#also good idea to stop the creature, again, did that already
+	$Creature.hunting = false
+	$Creature.hide()
+	floor_label.hide()
+
+	#look around animation
+	facing_stairs = player.look_target
+	player.look_target = facing_stairs + Vector2(-0.18, 0.12)
+	sway = create_tween().set_loops()
+	sway.tween_property(player, "look_target", facing_stairs + Vector2(0.18, 0.12), 6.0).set_trans(Tween.TRANS_SINE)
+	sway.tween_property(player, "look_target", facing_stairs + Vector2(-0.18, 0.12), 6.0).set_trans(Tween.TRANS_SINE)
+
+	title = Control.new()
+	title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(title)
+
+	#yeah I can do word art, name stairs, letters going up stairs
+	var middle := get_viewport().get_visible_rect().size / 2.0
+	var word := "STAIRS"
+	for i in word.length():
+		var letter := Label.new()
+		letter.text = word[i]
+		letter.add_theme_font_size_override("font_size", 48)
+		letter.position = Vector2(middle.x - 112 + i * 38, middle.y - 22 - i * 12)
+		title.add_child(letter)
+
+	#the controls as little key caps with what they do next to them (I stole this after finding it online)
+	var controls := HBoxContainer.new()
+	controls.add_theme_constant_override("separation", 16)
+	for pair in [["WASD", "move"], ["Mouse", "look"], ["Shift", "sprint"]]:
+		var both := HBoxContainer.new()
+		both.add_theme_constant_override("separation", 5)
+		var cap := Label.new()
+		cap.text = pair[0]
+		var edge := StyleBoxFlat.new()
+		edge.bg_color = Color(0.1, 0.12, 0.14, 0.75)
+		edge.border_color = Color(0.91, 0.93, 0.94)
+		edge.set_border_width_all(1)
+		edge.content_margin_left = 5
+		edge.content_margin_right = 5
+		cap.add_theme_stylebox_override("normal", edge)
+		both.add_child(cap)
+		var does := Label.new()
+		does.text = pair[1]
+		both.add_child(does)
+		controls.add_child(both)
+	title.add_child(controls)
+	controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	controls.position.y -= 38
+
+	var start := Label.new()
+	start.text = "Click to start"
+	start.set_anchors_preset(Control.PRESET_FULL_RECT)
+	start.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	start.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	start.offset_bottom = -12
+	title.add_child(start)
+	var blink := start.create_tween().set_loops()
+	blink.tween_property(start, "modulate:a", 0.25, 0.7)
+	blink.tween_property(start, "modulate:a", 1.0, 0.7)
+
+
+func _start_game() -> void:
+	title.queue_free()
+	title = null
+	sway.kill()
+	player.look_target = facing_stairs
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player.set_process_unhandled_input(true)
+	floor_label.show()
+	$Creature.show()
+	#browsers seems to only let sounds play when clicked in so calling these manually
+	player.panting.play()
+	$Creature.voice.play()
+	ambience.play()
+	_play_intro()

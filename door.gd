@@ -1,5 +1,9 @@
 extends StaticBody3D
 
+const SlamSound := preload("res://sounds/door_slam.wav")
+const RattleSound := preload("res://sounds/door_rattle.wav")
+const StrainSound := preload("res://sounds/door_strain.wav")
+const TickSound := preload("res://sounds/key_tick.wav")
 const SlowTime := 0.5
 const ReachDistance := 1.5
 const DoorHeight := 2.4
@@ -99,6 +103,7 @@ func _start() -> void:
 	done = 0
 	player.frozen = true
 	Engine.time_scale = SlowTime
+	_sound(StrainSound)
 
 	#increase inputs if higher floor
 	var length := clampi(3 + main.floor_reached / 20, 3, 5)
@@ -138,12 +143,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.physical_keycode == wanted[done]:
 		done += 1
+		#mouth make tick sound
+		_sound(TickSound, -4.0, 1.0 + done * 0.12)
 		if done == wanted.size():
 			_open()
 			return
 	else:
 		#if wrong reset
 		done = 0
+		#now mouth do door locked noise
+		_sound(RattleSound)
 		prompt.modulate = Color(1, 0.3, 0.3)
 		create_tween().tween_property(prompt, "modulate", Color.WHITE, 0.12)
 
@@ -173,6 +182,7 @@ func _show_progress() -> void:
 
 func _open() -> void:
 	opened = true
+	_sound(SlamSound, 3.0)
 	_let_go()
 	shape.set_deferred("disabled", true)
 	create_tween().tween_property(leaf, "rotation:y", 1.9 * swing, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -185,3 +195,13 @@ func _let_go() -> void:
 	if prompt:
 		prompt.queue_free()
 		prompt = null
+
+#clean sound playing
+func _sound(what: AudioStream, volume := 0.0, pitch := 1.0) -> void:
+	var speaker := AudioStreamPlayer.new()
+	speaker.stream = what
+	speaker.volume_db = volume
+	speaker.pitch_scale = pitch
+	add_child(speaker)
+	speaker.play()
+	speaker.finished.connect(speaker.queue_free)
