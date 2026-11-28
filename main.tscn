@@ -16,8 +16,8 @@ fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.105882354, 0.11764706, 0.14117648, 1)
 fog_density = 1.0
-fog_depth_begin = 2.0
-fog_depth_end = 16.0
+fog_depth_begin = 1.0
+fog_depth_end = 9.0
 
 [node name="Main" type="Node3D" unique_id=1370028449]
 script = ExtResource("1_0xm2m")

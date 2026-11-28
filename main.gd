@@ -24,11 +24,13 @@ var is_caught := false
 var caught_sound := AudioStreamPlayer.new()
 var segments: Array[Node3D] = []
 var next_index := FirstSegment
-var grey := StandardMaterial3D.new()
+var grey := ShaderMaterial.new()
 
 func _ready() -> void:
 	#made a bit darker
-	grey.albedo_color = Color(0.38, 0.38, 0.4)
+	grey.shader = preload("res://concrete.gdshader")
+	grey.set_shader_parameter("concrete", _make_concrete())
+	_add_screen_filter()
 	_make_ground_floor()
 	_update_stairs()
 	$Creature.caught.connect(_on_caught)
@@ -163,7 +165,37 @@ func _on_caught() -> void:
 	add_child(caught_sound)
 	caught_sound.play()
 
-
 func _unhandled_input(event: InputEvent) -> void:
 	if is_caught and event is InputEventKey and event.pressed and event.physical_keycode == KEY_R:
 		get_tree().reload_current_scene()
+
+#grainy concrete so I dont need an image file
+func _make_concrete() -> ImageTexture:
+	var image := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var blotches := FastNoiseLite.new()
+	blotches.seed = 7
+	blotches.frequency = 0.06
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+
+	for y in 64:
+		for x in 64:
+			var shade := 0.42 + blotches.get_noise_2d(x, y) * 0.12 + rng.randf() * 0.1
+			#darker line round the edge so it reads as slabs
+			if x == 0 or y == 0:
+				shade *= 0.6
+			image.set_pixel(x, y, Color(shade, shade, shade))
+
+	return ImageTexture.create_from_image(image)
+
+func _add_screen_filter() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://screen.gdshader")
+	rect.material = look
+	layer.add_child(rect)
+	add_child(layer)

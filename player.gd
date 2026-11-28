@@ -10,11 +10,13 @@ const RushSpeedBoost := 1.3
 const RushSeconds := 2.5
 const RushCooldown := 10.0
 const RushBreath := 25.0
-const SeeDistance := 14.0
+const SeeDistance := 9.0
 const PantingSound := preload("res://sounds/panting.wav")
 const GaspSound := preload("res://sounds/gasp.wav")
 const FootstepSound := preload("res://sounds/footstep.wav")
 const StepLength := 1.35
+const LookSmoothing := 30.0
+const MaxMouseJump := 400.0
 
 var breath := 100.0
 var winded := false
@@ -25,6 +27,8 @@ var panting := AudioStreamPlayer.new()
 var gasp := AudioStreamPlayer.new()
 var footstep := AudioStreamPlayer.new()
 var step_progress := 0.0
+var sensitivity := MouseSensitivity
+var look_target := Vector2.ZERO
 #have to start with onready so it loads on entering scene
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -38,6 +42,9 @@ func _ready() -> void:
 	#I kept getting stuck on the inside wall without this bit of code
 	wall_min_slide_angle = 0.0
 	collision_mask = 3
+	look_target = Vector2(rotation.y, head.rotation.x)
+	if OS.has_feature("web"):
+		sensitivity *= 0.75
 	panting.stream = PantingSound
 	panting.volume_db = -40.0
 	add_child(panting)
@@ -53,10 +60,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.screen_relative.x * MouseSensitivity)
-		head.rotation.x = clamp(head.rotation.x - event.screen_relative.y * MouseSensitivity, -1.4, 1.4)
+		var move: Vector2 = event.screen_relative
+		#browser is sending one huge movement randomly so need to stop it
+		if move.length() > MaxMouseJump:
+			return
+		look_target.x -= move.x * sensitivity
+		look_target.y = clamp(look_target.y - move.y * sensitivity, -1.4, 1.4)
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _process(delta: float) -> void:
+	#ease toward where the user wants to look so it doesnt jump
+	var blend := 1.0 - exp(-LookSmoothing * delta)
+	rotation.y = lerp_angle(rotation.y, look_target.x, blend)
+	head.rotation.x = lerpf(head.rotation.x, look_target.y, blend)
 
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
