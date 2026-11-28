@@ -11,6 +11,9 @@ const FirstSegment := -11
 #wanting it as a loop in a square
 const Directions := [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]
 const Corners := [Vector3(0, 0, 0), Vector3(Sides, 0, 0), Vector3(Sides, 0, Sides), Vector3(0, 0, Sides)]
+const FaceImage := preload("res://creature_face.png")
+const FaceSeconds := 1.0
+const FaceShake := 3.0
 
 @onready var player: CharacterBody3D = $Player
 @onready var breath_bar: ProgressBar = $HUD/BreathBar
@@ -158,16 +161,22 @@ func _on_caught() -> void:
 	best_floor = maxi(best_floor, floor_reached)
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
-	caught_label.text = "It got you\n\nFloor %d\nBest %d\n\nPress R to go again" % [floor_reached, best_floor]
-	caught_screen.show()
+
 	player.panting.stop()
 	$Creature.voice.stop()
+	$Creature.shriek.stop()
 	caught_sound.stream = preload("res://sounds/creature_shriek.wav")
+	caught_sound.volume_db = 6.0
+	caught_sound.pitch_scale = 0.85
 	add_child(caught_sound)
 	caught_sound.play()
 
+	await _flash_face()
+	caught_label.text = "It got you\n\nFloor %d\nBest %d\n\nPress R to go again" % [floor_reached, best_floor]
+	caught_screen.show()
+
 func _unhandled_input(event: InputEvent) -> void:
-	if is_caught and event is InputEventKey and event.pressed and event.physical_keycode == KEY_R:
+	if caught_screen.visible and event is InputEventKey and event.pressed and event.physical_keycode == KEY_R:
 		get_tree().reload_current_scene()
 
 #grainy concrete so I dont need an image file
@@ -247,3 +256,30 @@ func _add_mist() -> void:
 	mist.color = Color(0.8, 0.82, 0.86, 0.16)
 	mist.color_ramp = come_and_go
 	player.add_child(mist)
+
+#jumpscare ending
+func _flash_face() -> void:
+	var dark := ColorRect.new()
+	dark.color = Color.BLACK
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	$HUD.add_child(dark)
+
+	var face := TextureRect.new()
+	face.texture = FaceImage
+	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	dark.add_child(face)
+
+	face.pivot_offset = get_viewport().get_visible_rect().size / 2.0
+	face.scale = Vector2(0.3, 0.3)
+	var slam := create_tween()
+	slam.tween_property(face, "scale", Vector2(0.94, 0.94), 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+	var left := FaceSeconds
+	while left > 0.0:
+		face.position = Vector2(randf_range(-FaceShake, FaceShake), randf_range(-FaceShake, FaceShake))
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+	dark.queue_free()
